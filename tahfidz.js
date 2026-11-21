@@ -26,7 +26,7 @@ const mk = (s, a) => ({ s, a, r: 0, i: 1, e: 2.3, d: today() + 1, l: 0, u: Date.
 function nx(it, q) {
   const n = { ...it };
   if (q == 0) { n.l++; n.r = 0; n.i = 1; n.e = Math.max(1.3, n.e - .2); }
-  else if (q == 1) { n.i = Math.max(1, Math.round(n.i * 1.2)); n.e = Math.max(1.3, n.e - .05); n.r++; }
+  else if (q == 1) { n.i = Math.max(1, Math.round(n.i * 1.2)); n.e = Math.max(1.3, n.e - .05); }   // Ragu: tahap (r) TIDAK naik, supaya tidak melompat dari 1 hari ke 7 hari
   else { n.i = n.r == 0 ? 3 : n.r == 1 ? 7 : Math.round(n.i * n.e); n.e = Math.min(3, n.e + .05); n.r++; }
   n.i = Math.min(365, n.i); n.d = q == 0 ? today() : today() + n.i; n.u = Date.now(); return n;
 }
@@ -48,22 +48,31 @@ function calc(P, done) {
     fin = today() + Math.ceil((Math.ceil(rem / mx) + m) * 7 / (7 - P.off));
   return { U, total, rem, act: act_, m, z, mpa, mx, pd, ok: pd <= mx, need, fin };
 }
-function targetKeys() {
+const zToday = () => mine().filter(i => i.c == today()).length;
+/* Ayat target ziyadah. Biasanya sisa target hari ini (pd − yang sudah dihafal hari ini).
+   full = true → satu batch penuh (dipakai untuk mengecek apakah masih ada ayat yang belum dihafal). */
+function targetKeys(full) {
   const P = TD().plan; if (!P) return [];
-  return calc(P, scope(P).length).U.filter(u => !live(K(u.s, u.a))).slice(0, P.pd).map(u => K(u.s, u.a));
+  const n = full || zBonus ? P.pd : Math.max(0, P.pd - zToday());
+  return calc(P, scope(P).length).U.filter(u => !live(K(u.s, u.a))).slice(0, n).map(u => K(u.s, u.a));
 }
 
 /* ---------- Teks & terjemahan ayat (Quran.com API, di-cache) ---------- */
 const VC = {};
-async function vtxt(s) {
-  if (VC[s]) return VC[s];
-  const r = await M.fetchJson(`${M.API}/quran/verses/uthmani?chapter_number=${s}`);
-  return (VC[s] = r.verses.map(v => v.text_uthmani));
+function vtxt(s) {   // satu unduhan per surat (janji disimpan); bila gagal dibuang agar bisa dicoba lagi
+  if (!VC[s]) VC[s] = M.fetchJson(`${M.API}/quran/verses/uthmani?chapter_number=${s}`).then(r => r.verses.map(v => v.text_uthmani)).catch(e => { delete VC[s]; throw e; });
+  return VC[s];
+}
+/* Gambar ayat dengan glyph & font mushaf (QCF4). Di Tes penanda nomor akhir ayat disembunyikan karena membocorkan jawaban. */
+function paint(e, ws, noEnd) {
+  e.textContent = ""; e.classList.add("qcf");
+  ws.forEach(w => { if (noEnd && w.e) return; const sp = document.createElement("span"); sp.className = "qw"; sp.style.fontFamily = `"${w.f}"`; sp.textContent = w.c; e.appendChild(sp); });
 }
 function hydrate() {
   document.querySelectorAll("#thBody [data-txt]").forEach(e => {
     const [s, a] = e.dataset.txt.split(":").map(Number);
-    vtxt(s).then(v => { e.textContent = v[a - 1] || ""; }).catch(() => { e.textContent = "Perlu internet untuk memuat teks ayat"; });
+    const cadangan = () => vtxt(s).then(v => { e.textContent = v[a - 1] || ""; }).catch(() => { e.textContent = "Perlu internet untuk memuat teks ayat"; });   // teks Uthmani Quran.com bila data mushaf gagal dimuat
+    if (M.verseGlyphs) M.verseGlyphs(e.dataset.txt).then(ws => paint(e, ws, view === "t")).catch(cadangan); else cadangan();
   });
   document.querySelectorAll("#thBody [data-tr]").forEach(e => {
     M.getTranslation(e.dataset.tr).then(t => { e.textContent = t; }).catch(() => { e.textContent = "Terjemahan belum tersedia"; });
@@ -157,7 +166,7 @@ function vG() {
     L = TD().log, l7 = rg(0, 6).filter(o => L[t - o]).length, Z = Math.round(P.mins * .6), R = P.mins - Z, cl = TD().cl[t] || [],
     tm = { s: "Setelah Subuh", p: "Pagi/siang", m: "Malam" }[P.tm], w = Math.max(1, P.pd * (7 - P.off)),
     lab = u => nm(u.s) + " " + u.a, g = new Date().getHours(),
-    sal = g < 4 ? "Selamat malam" : g < 11 ? "Selamat pagi" : g < 15 ? "Selamat siang" : g < 18 ? "Selamat sore" : "Selamat malam", zdone = mine().filter(i => i.c == t).length,
+    sal = g < 4 ? "Selamat malam" : g < 11 ? "Selamat pagi" : g < 15 ? "Selamat siang" : g < 18 ? "Selamat sore" : "Selamat malam", zdone = mine().filter(i => i.c == t).length, tdr = UL.slice(0, Math.max(0, P.pd - zdone)),
     fc = rg(0, 6).map(o => mine().filter(i => o == 0 ? i.d <= t : i.d == t + o).length), D = [];
   if (st) {
     if (l7 < 7 - P.off - 1) D.push(`Konsistensi turun (${l7} dari ${7 - P.off} hari aktif pekan ini). Tetapkan "kapan-di mana-apa", tempel pada rutinitas tetap (${tm.toLowerCase()}), dan pakai aturan 5 menit minimal agar rantai tidak putus.`);
@@ -168,7 +177,7 @@ function vG() {
     if (!P.gu) D.push("Setorkan hafalan ke ustaz/ustazah agar tajwid & makhraj terkoreksi.");
   }
   const tasks = [`${tm}: niat ikhlas, wudhu, doa memohon kemudahan; baca target hari ini 3× dari mushaf (talqin) — ±${Math.round(Z * .25)} mnt`,
-    td.length && zdone >= P.pd ? "Ziyadah hari ini selesai ✓ — lanjutkan dengan murojaah agar hafalan baru terkunci" : td.length ? `Ziyadah ${td.length} ayat (${lab(td[0])}${td.length > 1 ? " → " + lab(td[td.length - 1]) : ""}): pahami arti, dengar, tikrar, lalu uji — ±${Math.round(Z * .75)} mnt` : `Fase Mutqin: sambung antar-ayat & antar-surat tanpa melihat, lalu kerjakan Tes — ±${Z} mnt`,
+    td.length && zdone >= P.pd ? "Ziyadah hari ini selesai ✓ — lanjutkan dengan murojaah agar hafalan baru terkunci" : td.length ? `Ziyadah ${tdr.length} ayat (${lab(tdr[0])}${tdr.length > 1 ? " → " + lab(tdr[tdr.length - 1]) : ""}): pahami arti, dengar, tikrar, lalu uji — ±${Math.round(Z * .75)} mnt` : `Fase Mutqin: sambung antar-ayat & antar-surat tanpa melihat, lalu kerjakan Tes — ±${Z} mnt`,
     `Murojaah antrean SRS: ${due} ayat — ±${R} mnt`, "Sebelum tidur: ulang ayat baru 3× tanpa melihat"];
   const wk = []; for (let k = 0; k < 6 && k * w < UL.length; k++) wk.push(`Pekan ${k + 1}: ${lab(UL[k * w])} → ${lab(UL[Math.min((k + 1) * w, UL.length) - 1])}`);
   const goal = TD().goal || 5, tl = L[t] || 0, wkv = rg(0, 6).map(o => L[t - 6 + o] || 0), mxv = Math.max(goal, ...wkv);
@@ -204,12 +213,14 @@ function vZ() { return (TD().plan ? rsRow("zreset", "Reset target ziyadah") : ""
 function vZ0() {
   const P = TD().plan;
   if (!P) return C(`<h3 class="thh">Susun rencana dulu</h3><p class="thp">Ziyadah dipandu dari target hariannya. Isi 4 langkah singkat di tab Beranda.</p>${B("gog", "Buka Beranda")}`);
-  const ks = targetKeys(); zMin = Math.round(P.mins * .6);
-  const zd = mine().filter(i => i.c == today()).length;
-  if (ks.length && zs < 0 && !zBonus && zd >= P.pd) return C(`<h3 class="thh">${ic("cap")} Ziyadah</h3><p class="thp ok">${ic("check")} Target ziyadah hari ini tercapai (${zd} ayat). Barakallahu fiik!</p>
+  zMin = Math.round(P.mins * .6);
+  const zd = zToday(), selesai = () => C(`<h3 class="thh">${ic("cap")} Ziyadah</h3><p class="thp ok">${ic("check")} Target ziyadah hari ini tercapai (${zd} ayat). Barakallahu fiik!</p>
     <p class="thp kecil">Hafalan baru paling kuat bila langsung diulang. Fokuskan sisa waktu pada murojaah; menambah ayat lagi boleh bila tenaga dan waktumu memang cukup.</p>
     <div class="throw">${B("gom", "@repeat Ke Murojaah", "lebar")}${B("zmore", "Tambah ayat lagi", "sec")}</div>`);
-  if (!ks.length) return C(`<h3 class="thh">${ic("cap")} Ziyadah</h3><p class="thp ok">Semua ayat dalam target sudah masuk jadwal murojaah. Fokuskan waktu pada Murojaah dan Tes.</p>${B("gom", "Ke Murojaah")}`);
+  if (!targetKeys(true).length) return C(`<h3 class="thh">${ic("cap")} Ziyadah</h3><p class="thp ok">Semua ayat dalam target sudah masuk jadwal murojaah. Fokuskan waktu pada Murojaah dan Tes.</p>${B("gom", "Ke Murojaah")}`);
+  if (zs < 0 && !zBonus && zd >= P.pd) return selesai();
+  const ks = targetKeys();
+  if (!ks.length) { zs = -1; zStart = 0; return selesai(); }   // sesi tak punya sisa (mis. data dari perangkat lain baru tersinkron)
   const f = ks[0].split(":").map(Number), l = ks[ks.length - 1].split(":").map(Number);
   return C(`<div class="thhead"><h3 class="thh">${ic("cap")} Sesi Ziyadah</h3><span id="thTimer" class="thp kecil"></span></div>
     <p class="thp">Target sesi: <b>${nm(f[0])} ${f[1]}${ks.length > 1 ? " – " + nm(l[0]) + " " + l[1] : ""}</b> (${ks.length} ayat)</p>
@@ -274,7 +285,7 @@ function vT() {
 
 /* ---------- Navigasi & aksi ---------- */
 const R = { g: vG, z: vZ, m: vM, t: vT };
-function render() { if (view === "mushaf") return; $("thBody").innerHTML = R[view](); hydrate(); }
+function render() { if (view === "mushaf") return; $("thBody").innerHTML = R[view](); hydrate(); tmr(); }
 function setView(v) {
   view = v; rev = false; if (v !== "z") zBonus = false; document.body.dataset.view = v; try { localStorage.setItem("mp_view", v); } catch (e) {} renderMisi(); $("tahfidz").hidden = v === "mushaf";
   document.querySelectorAll("#viewbar [data-view]").forEach(b => { if (b.dataset.view === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
@@ -354,7 +365,7 @@ const A = {
   tnext: () => { Q.i++; Q.a = null; if (Q.i >= Q.q.length) { act(); save(); } render(); }
 };
 document.addEventListener("click", e => {
-  const v = e.target.closest("#viewbar [data-view]"); if (v) { setView(v.dataset.view); return; }
+  const v = e.target.closest("#viewbar [data-view]"); if (v) { setView(v.dataset.view); if (e.detail) v.blur(); return; }
   const b = e.target.closest("#thBody [data-do]"); if (b && A[b.dataset.do]) { A[b.dataset.do](b.dataset); return; }
   const g = e.target.closest("#misi [data-go]"); if (g) { setView(g.dataset.go); return; }
   const x = e.target.closest("#misi [data-x]"); if (x) { try { localStorage.setItem("mp_misi_x", "1"); } catch (er) {} $("misi").hidden = true; return; }
@@ -380,9 +391,13 @@ function renderMisi() {
   e.innerHTML = `<span class="mi">${ic("flame")} ${streak()}</span><div><b>Misi hari ini</b><small>Ziyadah ${targetKeys().length} ayat · Murojaah ${dueList().length} ayat</small></div><button type="button" class="thbtn kecil" data-go="g">Buka</button>`; e.hidden = false;
 }
 document.addEventListener("keydown", e => {
-  if (view !== "m" || e.target.closest("input,select,textarea,dialog")) return; const d = dueList()[0]; if (!d) return;
-  if ((e.key === " " || e.key === "Enter") && !rev) { e.preventDefault(); A.rv(); }
-  else if (rev && ["1", "2", "3"].includes(e.key)) A.rate({ k: d[0], q: String(+e.key - 1) });
+  if (view !== "m" || e.repeat || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;   // Ctrl+1/2/3 = ganti tab peramban, bukan menilai ayat
+  const t = e.target; if (document.querySelector("dialog[open]") || (t.closest && t.closest("input,select,textarea,dialog,[contenteditable]"))) return;
+  const d = dueList()[0]; if (!d) return;
+  if ((e.key === " " || e.key === "Enter") && !rev) {
+    if (t.closest && t.closest("button,a,summary")) return;   // Spasi/Enter pada tombol = menekan tombol itu, jangan dibajak
+    e.preventDefault(); A.rv();
+  } else if (rev && ["1", "2", "3"].includes(e.key)) A.rate({ k: d[0], q: String(+e.key - 1) });
 });
 
 /* ---------- Jam, tanggal Hijriah, hitung mundur target ---------- */
@@ -401,10 +416,14 @@ function hijri(d) {
 }
 /* Angka jam/hitung mundur dibungkus lebar tetap per digit supaya baris tidak bergeser tiap detik */
 function setFx(el, t) { if (el.dataset.t === t) return; el.dataset.t = t; el.innerHTML = t.replace(/\d/g, d => `<i class="dg">${d}</i>`); el.setAttribute("aria-label", t); }
-let hj = "", hjd = -1;
+let hj = "", hjd = -1, lastDay = today();
+function tmr() { const z = $("thTimer"); if (z && zStart) { const q = Math.floor((Date.now() - zStart) / 1e3); z.textContent = `${pad(Math.floor(q / 60))}:${pad(q % 60)} / ${zMin} mnt`; } }
 function tick() {
-  if ($("tahfidz").hidden || document.hidden) return;
-  const n = new Date(), d = today(); setFx($("thClk"), n.toLocaleTimeString("en-GB"));
+  if (document.hidden) return;
+  const d0 = today();
+  if (d0 !== lastDay) { lastDay = d0; rev = false; badge(); renderMisi(); render(); }   // lewat tengah malam: antrean murojaah & target ziyadah ikut diperbarui
+  if ($("tahfidz").hidden) return;
+  const n = new Date(), d = d0; setFx($("thClk"), n.toLocaleTimeString("en-GB"));
   if (hjd != d || !hj) { hjd = d; hj = hijri(n); }
   $("thHij").textContent = n.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + (hj ? " · " + hj : "");
   const P = TD().plan, c = $("thCdn");
@@ -412,7 +431,7 @@ function tick() {
     if (ms <= 0) setFx(c, "Deadline terlewat");
     else { const dd = Math.floor(ms / DAY), r = ms % DAY; setFx(c, `Target ${dd} hari ${pad(Math.floor(r / 36e5))}:${pad(Math.floor(r / 6e4) % 60)}:${pad(Math.floor(r / 1e3) % 60)}`); c.classList.toggle("dekat", dd < 7); } }
   else setFx(c, "");
-  const z = $("thTimer"); if (z && zStart) { const q = Math.floor((Date.now() - zStart) / 1e3); z.textContent = `${pad(Math.floor(q / 60))}:${pad(q % 60)} / ${zMin} mnt`; }
+  tmr();
 }
 
 /* Ringkasan ANGKA saja untuk Mutqin AI (tanpa nama/email/identitas). Dikirim bersama pertanyaan. */

@@ -1,5 +1,22 @@
 # MutqinLab — catatan perubahan
 
+## Ayat bergaya mushaf di Ziyadah, Murojaah, dan Tes (v28)
+- Teks ayat di tab **Ziyadah, Murojaah, dan Tes** kini memakai **data dan font mushaf yang sama** (QCF4 Madinah) seperti tab Mushaf, sehingga bentuk huruf identik. Ayat yang terbagi dua halaman disambung otomatis.
+- Karena sumbernya sama, ayat ikut **bisa dibaca luring** bila "Unduh seluruh mushaf" sudah dijalankan. Bila data mushaf gagal dimuat, otomatis kembali ke teks Uthmani dari Quran.com.
+- Di **Tes**, penanda nomor akhir ayat disembunyikan (nomornya membocorkan jawaban); di tab lain tetap tampil seperti di mushaf.
+- Pencarian halaman ayat punya cadangan luring (pencarian biner pada data halaman) bila API tidak terjangkau.
+- Service worker v28.
+
+## Perbaikan tab Ziyadah & Murojaah (v27)
+- **Ragu tidak lagi "melompat" jadwal.** Sebelumnya ayat yang dinilai *Ragu* pada ulasan pertama dianggap sudah naik tahap, sehingga *Mutqin* berikutnya langsung 7 hari (melewati tahap 3 hari). Kini Ragu hanya mengatur interval (±1,2×) tanpa menaikkan tahap: urutan tetap 1 → 3 → 7 hari.
+- **Target ziyadah = sisa target hari ini.** Bila target harian berubah di tengah hari (mis. setelah "Naikkan menit" atau "Susun ulang"), aplikasi tidak lagi menawarkan satu batch penuh baru di atas yang sudah dihafal hari ini, tetapi hanya sisanya. "Tambah ayat lagi" tetap memberi satu batch penuh. Beranda dan Misi hari ini mengikuti angka yang sama.
+- **Sesi ziyadah tidak error** bila data dari perangkat lain tersinkron saat sesi berjalan dan target ternyata sudah terpenuhi (sesi kembali ke awal, tampil kartu "selesai").
+- **Pintasan Murojaah lebih aman:** Spasi/Enter pada tombol yang sedang fokus (tab, Reset, dll.) tidak lagi dibajak menjadi "Tampilkan jawaban"; Ctrl/Cmd/Alt + 1/2/3 (ganti tab peramban) tidak lagi menilai ayat; tahan tombol tidak menilai berulang; tidak aktif saat dialog terbuka.
+- **Teks ayat diunduh sekali per surat.** Sebelumnya 20 ayat dari surat yang sama memicu 20 unduhan bersamaan; kini satu unduhan dipakai bersama (gagal → bisa dicoba lagi).
+- **Lewat tengah malam:** antrean murojaah, lencana, dan target ziyadah diperbarui otomatis tanpa perlu menutup-buka aplikasi.
+- Pengatur waktu sesi ziyadah langsung tampil setiap berganti langkah (tidak kosong sampai 1 detik).
+- Service worker v27.
+
 ## Reset target & Mutqin AI untuk tamu (v26)
 - **Tombol Reset target ziyadah** (kanan atas tab Ziyadah): membatalkan ayat yang ditandai hafal *hari ini* dan mengembalikan sesi ke langkah awal. Konfirmasi + tombol **Urungkan**.
 - **Tombol Reset target murojaah** (kanan atas tab Murojaah): mengeluarkan semua ayat dari jadwal murojaah (rencana tidak berubah). Konfirmasi + tombol **Urungkan**. Memakai tombstone `x`/`u` sehingga aman untuk sinkronisasi antar perangkat.

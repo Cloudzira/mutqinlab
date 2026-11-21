@@ -407,6 +407,51 @@ function fontsOf(data) {
 }
 
 /* ============================================================
+   Ayat dari data mushaf (QCF4) untuk tab Ziyadah / Murojaah / Tes
+   Memakai data & font yang SAMA dengan halaman mushaf, jadi tampilannya identik dan ikut tersedia
+   luring bila mushaf sudah diunduh. Hasil: daftar glyph [{c: huruf, f: nama font, e: penanda akhir ayat}]
+   ============================================================ */
+async function pageOfOffline(key) {   // cadangan bila API halaman tak terjangkau: pencarian biner pada data halaman
+  const t = ord(key); let lo = 1, hi = PAGES;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    await loadPage(mid);
+    const o = [...(pageIndex.get(mid) || [])].map(ord);
+    if (!o.length) throw new Error("halaman kosong");
+    if (t < Math.min(...o)) hi = mid - 1; else if (t > Math.max(...o)) lo = mid + 1; else return mid;
+  }
+  throw new Error("halaman tidak ditemukan");
+}
+const glyphCache = new Map();   // verse_key → Promise<glyph[]>
+function verseGlyphs(key) {
+  if (!glyphCache.has(key)) {
+    const p = (async () => {
+      const [s, a] = parseKey(key);
+      const gather = d => { const o = []; d.lines.forEach(l => l.words.forEach(w => {
+        if (w.verse_key !== key || w.type === "quarter" || !w.char || !w.font) return;
+        if (w.type === "bismillah" && s !== 1) return;            // basmalah di awal surat bukan bagian ayat 1
+        o.push({ c: w.char, f: w.font, e: w.type === "end" });
+      })); return o; };
+      let pg; try { pg = await versePage(key); } catch { pg = await pageOfOffline(key); }
+      let out = gather(await loadPage(pg));
+      if (!out.length) for (const n of [pg + 1, pg - 1]) { if (n < 1 || n > PAGES) continue; out = gather(await loadPage(n)); if (out.length) { pg = n; break; } }
+      if (!out.length) throw new Error("ayat tidak ditemukan");
+      if (!out.some(w => w.e) && pg < PAGES) out = out.concat(gather(await loadPage(pg + 1)));            // ayat berlanjut ke halaman berikutnya
+      if (a > 1 && pg > 1) {                                                                          // ayat mungkin dimulai di halaman sebelumnya
+        const d = await loadPage(pg); let first = null;
+        d.lines.some(l => l.words.some(w => { if (w.verse_key && w.type !== "quarter" && w.type !== "bismillah") { first = w.verse_key; return true; } return false; }));
+        if (first === key) out = gather(await loadPage(pg - 1)).concat(out);
+      }
+      await Promise.all([...new Set(out.map(w => w.f))].map(loadFont));
+      return out;
+    })();
+    p.catch(() => glyphCache.delete(key));
+    glyphCache.set(key, p);
+  }
+  return glyphCache.get(key);
+}
+
+/* ============================================================
    Render halaman
    ============================================================ */
 async function render(no, tk) {
@@ -1683,7 +1728,7 @@ async function init() {
   }
 }
 /* Jembatan untuk program tahfidz (tahfidz.js) */
-window.MP = { get S() { return S; }, user: () => Cloud.user, idToken: () => (Cloud.user ? Cloud.user.getIdToken() : Promise.resolve(null)), signIn: () => (Cloud.user ? Promise.resolve() : toggleAuth()), SURAH, API, QARI, persist, toast, fetchJson, getTranslation, jumpToVerse, setHideMode, startPlayback, hardStop, parseKey };
+window.MP = { get S() { return S; }, user: () => Cloud.user, idToken: () => (Cloud.user ? Cloud.user.getIdToken() : Promise.resolve(null)), signIn: () => (Cloud.user ? Promise.resolve() : toggleAuth()), SURAH, API, QARI, persist, toast, fetchJson, getTranslation, jumpToVerse, setHideMode, startPlayback, hardStop, parseKey, verseGlyphs };
 
 init();
 

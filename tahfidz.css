@@ -149,6 +149,9 @@ body[data-view]:not([data-view="mushaf"]) #wrap {
 .thayat .no { font-size: .7rem; font-weight: 700; color: var(--aksen); letter-spacing: .06em; }
 .thar { direction: rtl; text-align: right; font-family: "Amiri Quran", "Amiri", "Traditional Arabic", serif; font-size: clamp(1.45rem, 5.2vw, 2rem); line-height: 2.2; color: var(--teks); transition: filter .25s; }
 .thar.blur:not(.show) { filter: blur(9px); cursor: pointer; user-select: none; }
+/* Ayat bergaya mushaf (font QCF4 per halaman, sama dengan tab Mushaf) */
+.thar.qcf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .2em; font-size: clamp(1.5rem, 6vw, 2.1rem); line-height: 2; }
+.thar .qw { flex: none; line-height: normal; }
 .tht { margin: 0; font-size: .82rem; line-height: 1.6; color: var(--teks-lembut); }
 .thq { display: block; width: 100%; padding: 10px 14px; border: 1px solid var(--tepi); border-radius: 12px; background: var(--kaca-halus); cursor: pointer; text-align: right; }
 .thq:hover { border-color: var(--aksen); }
