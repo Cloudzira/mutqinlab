@@ -18,6 +18,7 @@ const ul = a => `<ul class="pg-list">${a.map(x => `<li>${x}</li>`).join("")}</ul
 const note = (kind, t) => `<div class="pg-note ${kind}"><span class="pg-ni">${ic(kind == "warn" ? "alert" : kind == "ok" ? "check" : "bulb")}</span><div>${t}</div></div>`;
 const steps = a => `<ol class="pg-steps">${a.map(([t, d]) => `<li><b>${t}</b><span>${d}</span></li>`).join("")}</ol>`;
 const tbl = (head, rows) => `<div class="pg-tbl"><table><thead><tr>${head.map(x => `<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+const tabLink = (id, t) => `<button type="button" class="pg-inlink" data-pgtab="${id}">${t}</button>`;
 const go = (v, t) => `<button type="button" class="pg-go" data-pgview="${v}">${t} ${ic("right")}</button>`;
 
 /* ---------- isi per tab ---------- */
@@ -186,7 +187,7 @@ const TABS = [
     h("info", "Cara membaca jawabannya") +
     ul(["Jawaban membedakan <b>dalil</b>, <b>praktik guru/lembaga tahfidz</b>, <b>riset belajar</b>, dan <b>saran praktis</b>.", "Tombol <b>QS …</b> membuka ayat langsung di mushaf; tombol <b>Buka …</b> pindah ke tab yang dimaksud.", "Mutqin AI melihat <b>ringkasan angka</b> rencanamu (target, sisa ayat, antrean murojaah, dsb.) agar saran sesuai kondisimu. Nama dan email tidak ikut dikirim."]) +
     note("warn", "<b>AI bisa keliru.</b> Mutqin AI bukan ustaz dan tidak memberi fatwa. Untuk <b>bacaan, tajwid, makhraj, dan hukum</b>, selalu rujuk guru yang bersanad. Jangan menulis data pribadi di percakapan.") +
-    note("tip", "Pertanyaanmu diproses oleh layanan Gemini milik Google. Rinciannya ada di <a href=\"privasi.html\" target=\"_blank\" rel=\"noopener\">kebijakan privasi</a>.")
+    note("tip", "Pertanyaanmu diproses oleh layanan Gemini milik Google. Rinciannya ada di tab " + tabLink("privasi", "Privasi") + ".")
   },
 
   { id: "tentang", label: "Tentang", icon: "info", title: "Tentang MutqinLab", html: () =>
@@ -194,7 +195,7 @@ const TABS = [
     h("book", "Referensi") +
     ul(["Teks dan font mushaf: QCF v4, Mushaf Madinah.", "Peta halaman dan terjemahan Indonesia Kemenag: Quran.com API.", "Audio murattal: EveryAyah.com.", "Semua sumber gratis."]) +
     h("shield", "Privasi") +
-    p("Data hafalanmu tersimpan di perangkat. Jika masuk dengan Google, progres disinkronkan ke akunmu sendiri. Tidak ada iklan dan data tidak dijual. <a href=\"privasi.html\" target=\"_blank\" rel=\"noopener\">Baca kebijakan privasi lengkap</a>. Ingin menghapus akun? Buka <b>Pengaturan → Data → Hapus akun &amp; data cloud</b> (tampil saat kamu sudah masuk).") +
+    p("Data hafalanmu tersimpan di perangkat. Jika masuk dengan Google, progres disinkronkan ke akunmu sendiri. Tidak ada iklan dan data tidak dijual. " + tabLink("privasi", "Baca kebijakan privasi lengkap") + ". Ingin menghapus akun? Buka <b>Pengaturan → Data → Hapus akun &amp; data cloud</b> (tampil saat kamu sudah masuk).") +
     note("tip", "MutqinLab adalah alat bantu. Ia <b>tidak menggantikan talaqqi</b> kepada guru yang bersanad; mintalah guru mengoreksi bacaan dan tajwidmu.") +
     h("user", "Kurniapedia") +
     `<div class="about-social" aria-label="Media sosial Kurniapedia">
@@ -202,8 +203,54 @@ const TABS = [
       <a href="https://tiktok.com/@kurniapedia" target="_blank" rel="noopener noreferrer" aria-label="TikTok Kurniapedia" title="TikTok"><i class="fa-brands fa-tiktok" aria-hidden="true"></i><span class="lbl" aria-hidden="true">TT</span></a>
       <a href="https://kurniapedia.my.id" target="_blank" rel="noopener noreferrer" aria-label="Website Kurniapedia" title="kurniapedia.my.id"><i class="fa-solid fa-globe" aria-hidden="true"></i><span class="lbl" aria-hidden="true">WEB</span></a>
     </div>`
+  },
+
+  { id: "privasi", label: "Privasi", icon: "shield", title: "Kebijakan Privasi", after: loadPrivacy, html: () =>
+    `<div class="pg-priv" id="pgPriv" aria-live="polite">${p("Memuat kebijakan privasi…")}</div>`
   }
 ];
+
+/* ---------- Kebijakan Privasi: dimuat dari privasi.html (satu sumber, tidak perlu menyalin teks) ---------- */
+let privHtml = null;
+const PRIV_LINK = `<p class="pg-priv-end"><a href="privasi.html" target="_blank" rel="noopener">Buka sebagai halaman terpisah</a> · kurniapedia.my.id</p>`;
+function renderPrivacy(main) {
+  const out = [];
+  [...main.children].forEach(el => {
+    const tag = el.tagName, cls = el.classList;
+    if (cls.contains("back") || tag === "H1" || tag === "FOOTER" || tag === "SCRIPT" || tag === "STYLE") return;
+    if (cls.contains("meta")) out.push(`<p class="pg-meta">${el.innerHTML}</p>`);
+    else if (cls.contains("ringkas")) out.push(note("tip", el.innerHTML));
+    else if (tag === "H2") out.push(h("", el.textContent));
+    else if (tag === "P") out.push(`<p>${el.innerHTML}</p>`);
+    else if (tag === "UL") out.push(`<ul class="pg-list">${el.innerHTML}</ul>`);
+    else if (cls.contains("tw")) out.push(`<div class="pg-tbl">${el.innerHTML}</div>`);
+  });
+  const box = document.createElement("div");
+  box.innerHTML = out.join("");
+  box.querySelectorAll("script,style,iframe,object,embed").forEach(n => n.remove());
+  box.querySelectorAll("*").forEach(n => { [...n.attributes].forEach(a => { if (/^on/i.test(a.name)) n.removeAttribute(a.name); }); });
+  box.querySelectorAll("a[href]").forEach(a => { a.target = "_blank"; a.rel = "noopener noreferrer"; });
+  return box.innerHTML + PRIV_LINK;
+}
+async function loadPrivacy() {
+  const box = $("pgPriv");
+  if (!box) return;
+  if (privHtml) { box.innerHTML = privHtml; return; }
+  try {
+    const r = await fetch("privasi.html");
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const main = new DOMParser().parseFromString(await r.text(), "text/html").querySelector("main");
+    if (!main) throw new Error("format");
+    privHtml = renderPrivacy(main);
+  } catch (e) {
+    privHtml = null;
+    const b = $("pgPriv");
+    if (b) b.innerHTML = p("Kebijakan privasi belum bisa dimuat (periksa koneksi internet). Kamu tetap bisa membukanya di halaman terpisah.") + PRIV_LINK;
+    return;
+  }
+  const b = $("pgPriv");            // tab mungkin sudah berganti selama memuat
+  if (b) b.innerHTML = privHtml;
+}
 
 /* ---------- dialog ---------- */
 let cur = "alur", built = false;
@@ -258,6 +305,7 @@ function show(id) {
   body.setAttribute("aria-labelledby", "pgt-" + t.id);
   body.innerHTML = `<h2 class="pg-title">${t.title}</h2>${t.html()}`;
   body.scrollTop = 0;
+  if (t.after) t.after();
   const i = TABS.indexOf(t);
   $("pgPrev").disabled = i === 0; $("pgNext").disabled = i === TABS.length - 1;
   $("pgCount").textContent = `${i + 1} / ${TABS.length}`;

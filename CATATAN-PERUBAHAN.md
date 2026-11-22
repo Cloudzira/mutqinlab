@@ -1,5 +1,10 @@
 # MutqinLab — catatan perubahan
 
+## Kebijakan Privasi pindah ke Panduan & Informasi (v29)
+- Tautan **Kebijakan Privasi** di bawah mushaf dihapus. Kini ada **tab "Privasi"** di popup **Panduan & Informasi** (tombol ⓘ di bilah atas), setelah tab Tentang.
+- Isi tab dimuat dari `privasi.html` (satu sumber, tidak perlu menyalin teks) dan ditata ulang mengikuti gaya popup; tersedia luring karena `privasi.html` ada di cache. Di akhir tab ada tautan "Buka sebagai halaman terpisah". Berkas `privasi.html` tetap ada untuk keperluan tautan eksternal (mis. layar persetujuan Google).
+- Tautan privasi di tab **Mutqin AI** dan **Tentang** kini membuka tab Privasi. Pengetahuan Mutqin AI (`prompt.js`) disesuaikan. Service worker v29.
+
 ## Ayat bergaya mushaf di Ziyadah, Murojaah, dan Tes (v28)
 - Teks ayat di tab **Ziyadah, Murojaah, dan Tes** kini memakai **data dan font mushaf yang sama** (QCF4 Madinah) seperti tab Mushaf, sehingga bentuk huruf identik. Ayat yang terbagi dua halaman disambung otomatis.
 - Karena sumbernya sama, ayat ikut **bisa dibaca luring** bila "Unduh seluruh mushaf" sudah dijalankan. Bila data mushaf gagal dimuat, otomatis kembali ke teks Uthmani dari Quran.com.

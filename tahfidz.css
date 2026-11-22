@@ -563,9 +563,6 @@ body { letter-spacing: -.003em; }
 .thclock #thClk { display: inline-block; min-width: 8.3ch; white-space: nowrap; }
 .thclock #thCdn { white-space: nowrap; }
 
-.site-footer .foot-link { margin: 4px 0 0; font-size: .74rem; }
-.site-footer .foot-link a { color: var(--redup, inherit); text-decoration: underline; text-underline-offset: 3px; }
-.site-footer .foot-link a:hover { color: var(--aksen); }
 .pg-body a { color: var(--aksen); }
 
 /* ------------------------------------------------------------ bilah atas rapi
@@ -597,3 +594,11 @@ html[data-theme="goldwhite"] { --g1: #926810; --emas-teks: #8f6a17; --redup: rgb
 /* Baris tombol reset (Ziyadah / Murojaah) */
 .thrs { display: flex; justify-content: flex-end; margin-bottom: -4px; }
 .thrs .thbtn { opacity: .85; } .thrs .thbtn:hover { opacity: 1; }
+
+/* tab "Privasi" di popup Panduan & Informasi */
+.pg-inlink { background: none; border: 0; padding: 0; font: inherit; color: var(--aksen); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pg-inlink:hover { color: var(--emas-teks); }
+.pg-meta { margin: -4px 0 12px; font-size: .74rem; color: var(--redup); }
+.pg-priv p, .pg-priv li { font-size: .84rem; line-height: 1.6; }
+.pg-priv .pg-note p { margin: 0; }
+.pg-priv-end { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--tepi); font-size: .78rem; color: var(--redup); }
