@@ -1715,10 +1715,7 @@ async function init() {
   syncWake();
   cloudInit();
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
-    const hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadController) toast("Versi baru MutqinLab siap dipakai.", { ms: 15000, action: { label: "Muat ulang", fn: () => location.reload() } });
-    });
+    // pemberitahuan pembaruan ditangani update.js (popup "Baru di MutqinLab" / "Pembaruan tersedia")
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
   try { await goto(S.page, { auto: true }); }

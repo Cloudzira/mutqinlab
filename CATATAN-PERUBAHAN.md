@@ -1,5 +1,15 @@
 # MutqinLab — catatan perubahan
 
+## Pemberitahuan pembaruan (v31)
+- **Berkas baru:** `update.js` (logika + popup), `versi.json` (nomor versi + catatan perubahan), gaya popup di `dialog.css`. `sw.js` memasukkan keduanya ke cache luring. Toast "Versi baru siap dipakai" yang lama dihapus dari `app.js` karena digantikan popup ini.
+- **Saat aplikasi dibuka setelah diperbarui:** popup **"Baru di MutqinLab"** berisi catatan versi, tampil **sekali per versi**. Pengguna yang baru pertama memakai aplikasi tidak diganggu (langsung ditandai sudah melihat). Popup menunggu splash selesai dan tidak menimpa popup lain.
+- **Saat versi baru dirilis selagi aplikasi terbuka / kembali dari latar belakang (PWA):** popup **"Pembaruan tersedia"** dengan tombol **Perbarui sekarang** (muat ulang) dan **Nanti** (tidak diulang untuk versi yang sama). Pengecekan: saat aplikasi kembali terlihat (maks. tiap 5 menit), saat kembali daring, tiap 30 menit, dan saat pekerja layanan baru aktif.
+- **Cara merilis versi baru (3 langkah):**
+  1. Edit `versi.json`: ubah `versi` (mis. "v32"), `tanggal`, `judul`, dan isi `catatan` (maks. 7 butir, tulis singkat).
+  2. Naikkan `VERSION` di `sw.js` ke nomor yang sama (agar cache cangkang lama dibersihkan).
+  3. Deploy. Pengguna lama otomatis melihat pemberitahuan.
+  Bila `versi.json` tidak diubah, tidak ada pemberitahuan (aplikasi tetap terbarui diam-diam karena cangkang memakai jaringan dulu).
+
 ## Jawaban Mutqin AI mengalir halus (v30)
 - **Teks mengalir, tidak meloncat.** Server mengirim jawaban per kelompok kalimat sehingga dulu teks muncul "bergumpal" (puluhan karakter sekaligus). Kini teks yang tiba ditampung dan ditampilkan bertahap tiap frame (pelan bila sedikit, otomatis cepat bila tertinggal). Tidak berhenti di tengah `[QS x:y]` atau **huruf tebal**, sehingga tidak ada kode mentah yang berkedip.
 - **Gulir instan & mengikuti teks.** `scroll-behavior: smooth` dihapus dari area percakapan: animasi gulir yang terus dibatalkan tiap potongan teks baru adalah penyebab gulir terasa tersendat dan tertinggal. Gulir otomatis hanya aktif bila pengguna berada di dasar percakapan; bila pengguna menggulir ke atas untuk membaca, layar tidak lagi ditarik ke bawah.
