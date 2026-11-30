@@ -37,7 +37,7 @@ body:has(#ayatSheet:not([hidden])) .ai-fab, body:has(dialog[open]) .ai-fab, body
 .ai-warn { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 8px 16px; font-size: .7rem; line-height: 1.45; color: var(--redup); background: var(--kaca-halus); border-bottom: 1px solid var(--tepi); }
 .ai-warn .ik { width: 14px; height: 14px; flex: none; margin-top: 1px; color: var(--emas); }
 
-.ai-log { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 14px 6px; display: flex; flex-direction: column; gap: 12px; overscroll-behavior: contain; outline: none; scroll-behavior: smooth; }
+.ai-log { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 14px 6px; display: flex; flex-direction: column; gap: 12px; overscroll-behavior: contain; outline: none; overflow-anchor: none; }
 .ai-msg { display: flex; gap: 8px; align-items: flex-end; max-width: 100%; }
 .ai-msg.me { justify-content: flex-end; }
 .ai-av { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 9px; color: var(--ai-fg); background: var(--ai-grad); }
@@ -58,6 +58,8 @@ body:has(#ayatSheet:not([hidden])) .ai-fab, body:has(dialog[open]) .ai-fab, body
 .ai-tab { color: var(--ai-fg); background: var(--ai-grad); border: 0; }
 .ai-login { margin-top: 6px; min-height: 38px; padding: 8px 16px; color: var(--ai-fg); background: var(--ai-grad); border: 0; font-size: .8rem; }
 .ai-ref .ik, .ai-tab .ik, .ai-login .ik { width: 13px; height: 13px; }
+.ai-txt:not(:empty) + .ai-dots { display: flex; margin: 8px 0 0; }
+.ai-modal::backdrop { backdrop-filter: none; background: rgba(0, 0, 0, .6); }     /* blur latar menyulitkan GPU HP saat teks mengalir */
 .ai-dots { display: inline-flex; gap: 4px; margin-inline-start: 6px; vertical-align: middle; }
 .ai-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--ai-b); opacity: .35; animation: aiDot 1s infinite ease-in-out; }
 .ai-dots i:nth-child(2) { animation-delay: .15s; } .ai-dots i:nth-child(3) { animation-delay: .3s; }
@@ -87,7 +89,7 @@ body:has(#ayatSheet:not([hidden])) .ai-fab, body:has(dialog[open]) .ai-fab, body
   .ai-modal { width: calc(100% - 8px); height: calc(100dvh - 16px); }
   .ai-b { max-width: 92%; }
 }
-@media (prefers-reduced-motion: reduce) { .ai-fab.snap { transition: none; } .ai-log { scroll-behavior: auto; } .ai-dots i { animation: none; opacity: .7; } }
+@media (prefers-reduced-motion: reduce) { .ai-fab.snap { transition: none; } .ai-dots i { animation: none; opacity: .7; } }
 
 /* ---------- keyboard layar terbuka: beri ruang maksimal untuk percakapan ---------- */
 .ai-modal.kb .ai-warn, .ai-modal.kb .ai-chips { display: none; }

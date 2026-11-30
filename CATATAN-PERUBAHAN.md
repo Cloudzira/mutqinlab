@@ -1,5 +1,11 @@
 # MutqinLab — catatan perubahan
 
+## Jawaban Mutqin AI mengalir halus (v30)
+- **Teks mengalir, tidak meloncat.** Server mengirim jawaban per kelompok kalimat sehingga dulu teks muncul "bergumpal" (puluhan karakter sekaligus). Kini teks yang tiba ditampung dan ditampilkan bertahap tiap frame (pelan bila sedikit, otomatis cepat bila tertinggal). Tidak berhenti di tengah `[QS x:y]` atau **huruf tebal**, sehingga tidak ada kode mentah yang berkedip.
+- **Gulir instan & mengikuti teks.** `scroll-behavior: smooth` dihapus dari area percakapan: animasi gulir yang terus dibatalkan tiap potongan teks baru adalah penyebab gulir terasa tersendat dan tertinggal. Gulir otomatis hanya aktif bila pengguna berada di dasar percakapan; bila pengguna menggulir ke atas untuk membaca, layar tidak lagi ditarik ke bawah.
+- Titik "mengetik" tidak lagi dibangun ulang tiap frame (dulu animasinya terulang dan berkedip). Penyegaran akhir tidak lagi menggeser posisi gulir.
+- Blur latar (`backdrop-filter`) di belakang jendela Mutqin AI dimatikan karena memberatkan GPU HP saat teks bergerak. Service worker v30.
+
 ## Kebijakan Privasi pindah ke Panduan & Informasi (v29)
 - Tautan **Kebijakan Privasi** di bawah mushaf dihapus. Kini ada **tab "Privasi"** di popup **Panduan & Informasi** (tombol ⓘ di bilah atas), setelah tab Tentang.
 - Isi tab dimuat dari `privasi.html` (satu sumber, tidak perlu menyalin teks) dan ditata ulang mengikuti gaya popup; tersedia luring karena `privasi.html` ada di cache. Di akhir tab ada tautan "Buka sebagai halaman terpisah". Berkas `privasi.html` tetap ada untuk keperluan tautan eksternal (mis. layar persetujuan Google).

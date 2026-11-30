@@ -51,7 +51,7 @@ const ERR = {
   net: "Tidak ada koneksi internet."
 };
 
-let msgs = [], busy = false, ctrl = null, built = false, left = null;
+let msgs = [], busy = false, ctrl = null, built = false, left = null, stick = true;   // stick: ikuti teks baru hanya bila pengguna ada di dasar percakapan
 
 try { const s = JSON.parse(localStorage.getItem(STORE) || "[]"); if (Array.isArray(s)) msgs = s.filter(x => x && (x.r === "u" || x.r === "a") && typeof x.t === "string").slice(-KEEP); } catch (e) {}
 const save = () => { try { localStorage.setItem(STORE, JSON.stringify(msgs.slice(-KEEP))); } catch (e) {} };
@@ -217,6 +217,8 @@ function build() {
   const queueFit = () => { if (!fitRaf) fitRaf = requestAnimationFrame(fit); };
   if (vv) { vv.addEventListener("resize", queueFit); vv.addEventListener("scroll", queueFit); }
   ta.addEventListener("focus", () => { setTimeout(() => { fit(); scroll(); }, 300); });
+  const lg = $("aiLog");
+  lg.addEventListener("scroll", () => { stick = lg.scrollHeight - lg.scrollTop - lg.clientHeight < 56; }, { passive: true });
   ta.addEventListener("blur", () => setTimeout(queueFit, 150));
   d.addEventListener("close", () => { if (busy) stop(); reset(); });
   document.addEventListener("mp-auth", () => { left = null; if (d.open) render(); });
@@ -234,7 +236,7 @@ function welcome() {
 }
 function gLeft() { return Math.max(0, GUEST_MAX - gUsed()); }
 function render() {
-  const log = $("aiLog"), li = signedIn(), gl = gLeft(), can = li || gl > 0;
+  const log = $("aiLog"), li = signedIn(), gl = gLeft(), can = li || gl > 0, prev = log.scrollTop;
   let h = welcome();
   if (!li) h += bubble("a", gl > 0
     ? `<p>Kamu bisa mencoba Mutqin AI <b>tanpa masuk</b>: jatahnya <b>${GUEST_MAX} pertanyaan</b> (sisa ${gl}). Untuk pertanyaan harian yang lebih banyak, <b>masuk dengan Google</b>. Progres hafalanmu tetap milikmu.</p><button type="button" class="ai-login" data-login>${ic("user")}Masuk dengan Google</button>`
@@ -246,13 +248,13 @@ function render() {
   $("aiIn").disabled = !can; $("aiSend").disabled = !can && !busy;
   $("aiIn").placeholder = can ? "Tanyakan apa saja di sini.." : "Masuk dulu untuk bertanya";
   $("aiLeft").textContent = li ? (left != null ? `Sisa pertanyaan hari ini: ${left}` : "") : `Sisa percobaan tanpa masuk: ${gl} dari ${GUEST_MAX}`;
-  scroll();
+  if (stick || !msgs.length) scroll(true); else log.scrollTop = prev;     // jangan menyeret pengguna yang sedang membaca ke atas
 }
-function scroll() { const l = $("aiLog"); l.scrollTop = l.scrollHeight; }
+function scroll(force) { const l = $("aiLog"); if (force || stick) l.scrollTop = l.scrollHeight; }
 
 function open() {
   build(); const d = $("dlgAI"); if (d.open) return;
-  render(); d.showModal();
+  stick = true; render(); d.showModal(); scroll(true);
   if (signedIn() && window.matchMedia("(pointer: fine)").matches) setTimeout(() => $("aiIn").focus({ preventScroll: true }), 60);   // di layar sentuh, jangan langsung membuka keyboard
 }
 
@@ -271,7 +273,7 @@ async function send(text) {
   if (!li0 && gLeft() <= 0) { render(); return; }
   if (!navigator.onLine) { M.toast(ERR.net); return; }
   msgs.push({ r: "u", t: q }); msgs.push({ r: "a", t: "" }); ta.value = ""; grow(); $("aiCnt").textContent = `0/${MAXLEN}`;
-  save(); render(); setBusy(true);
+  stick = true; save(); render(); setBusy(true);
   if (window.matchMedia("(pointer: coarse)").matches) ta.blur();   // tutup keyboard agar jawaban terlihat penuh
   const bot = msgs[msgs.length - 1];
   let ctx = null; try { ctx = window.TH && window.TH.aiContext ? window.TH.aiContext() : null; } catch (e) {}
@@ -284,7 +286,33 @@ async function send(text) {
   }
   while (history.length > 12) history.shift();
   ctrl = new AbortController();
-  let paint = 0; const repaint = () => { paint = 0; const el = $("aiLog").lastElementChild; if (el) { el.querySelector(".ai-b").innerHTML = fmt(bot.t) + (busy ? '<span class="ai-dots"><i></i><i></i><i></i></span>' : ""); scroll(); } };
+  /* Penampil teks mengalir: server mengirim teks per kelompok (kalimat), jadi dulu tampilan "meloncat" per kelompok.
+     Kini teks yang tiba ditampung dan dimunculkan bertahap tiap frame (makin cepat bila tertinggal jauh). */
+  const bub = $("aiLog").lastElementChild && $("aiLog").lastElementChild.querySelector(".ai-b");
+  let txt = null;
+  if (bub) { bub.innerHTML = '<div class="ai-txt"></div><span class="ai-dots"><i></i><i></i><i></i></span>'; txt = bub.firstChild; }   // titik "mengetik" tetap ada, tidak ikut dibangun ulang
+  let shown = 0, raf = 0, lastT = 0, drained = null;
+  const safeEnd = n => {                                  // jangan berhenti di tengah [QS x:y], [[tab:x]] atau **tebal**
+    const full = bot.t; let e = Math.min(n, full.length);
+    let ob = full.lastIndexOf("[", e - 1); if (ob > 0 && full[ob - 1] === "[") ob--;
+    if (ob >= 0) { const m = full.slice(ob).match(/^\[\[?[^\]\n]{0,24}\]\]?/); if (m && ob + m[0].length > e) e = Math.min(full.length, ob + m[0].length); }
+    if ((full.slice(0, e).match(/\*\*/g) || []).length % 2) { const c = full.indexOf("**", e); if (c >= 0 && c - e < 90) e = c + 2; }
+    return Math.min(e, full.length);
+  };
+  const tick = t => {
+    raf = 0;
+    const total = bot.t.length;
+    if (shown < total) {
+      const dt = lastT ? Math.min(50, t - lastT) : 16; lastT = t;
+      const cps = Math.min(900, 45 + (total - shown) * 2.5);       // karakter/detik: pelan bila sedikit, cepat bila tertinggal
+      shown = safeEnd(shown + Math.max(1, Math.round(cps * dt / 1000)));
+      if (txt) txt.innerHTML = fmt(bot.t.slice(0, shown));
+      scroll();
+    } else lastT = 0;
+    if (shown < bot.t.length) raf = requestAnimationFrame(tick);
+    else if (drained) { drained(); drained = null; }
+  };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
   const fail = k => { bot.t = ERR[k] || ERR.upstream; bot.err = true; };
   try {
     const headers = { "Content-Type": "application/json" };
@@ -307,17 +335,18 @@ async function send(text) {
         const line = buf.slice(0, i).trim(); buf = buf.slice(i + 2);
         if (!line.startsWith("data:")) continue;
         let j; try { j = JSON.parse(line.slice(5)); } catch (e) { continue; }
-        if (j.t) { bot.t += j.t; if (!paint) paint = requestAnimationFrame(repaint); }
+        if (j.t) { bot.t += j.t; kick(); }
         else if (j.meta && j.meta.left != null) { if (li0) left = j.meta.left; else setGUsed(GUEST_MAX - j.meta.left); }
         else if (j.error) gotErr = j.error;
       }
     }
+    if (shown < bot.t.length) await new Promise(res => { drained = res; kick(); setTimeout(res, 2500); });   // biarkan sisa teks selesai mengalir (maks 2,5 dtk)
     if (!bot.t) fail(gotErr || "empty");
   } catch (e) {
     if (e && e.name === "AbortError") { if (!bot.t) { bot.t = "(dihentikan)"; bot.err = true; } }
     else if (e !== 0) { if (!bot.t) fail("net"); }
   } finally {
-    ctrl = null; if (paint) cancelAnimationFrame(paint);
+    ctrl = null; if (raf) cancelAnimationFrame(raf);
     setBusy(false); save(); render();
   }
 }
